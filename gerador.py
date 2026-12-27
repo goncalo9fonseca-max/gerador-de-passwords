@@ -6,19 +6,23 @@ MAIUSCULAS = string.ascii_uppercase
 NUMEROS = string.digits
 SIMBOLOS = "!@#$%^&*()-_=+"
 
-def gerar_password(comprimento=16):
+def gerar_password(comprimento=16, numeros=True, simbolos=True):
     if comprimento < 4:
         raise ValueError("A password deve ter pelo menos 4 caracteres.")
 
-    todos = MINUSCULAS + MAIUSCULAS + NUMEROS + SIMBOLOS
-    # Garante pelo menos um caractere de cada tipo
-    obrigatorios = [
-        secrets.choice(MINUSCULAS),
-        secrets.choice(MAIUSCULAS),
-        secrets.choice(NUMEROS),
-        secrets.choice(SIMBOLOS),
-    ]
-    restantes = [secrets.choice(todos) for _ in range(comprimento - 4)]
+    grupos = [MINUSCULAS, MAIUSCULAS]
+    if numeros:
+        grupos.append(NUMEROS)
+    if simbolos:
+        grupos.append(SIMBOLOS)
+
+    if comprimento < len(grupos):
+        raise ValueError(f"Com estas opções, a password deve ter pelo menos {len(grupos)} caracteres.")
+
+    todos = "".join(grupos)
+    # Garante pelo menos um caractere de cada tipo escolhido
+    obrigatorios = [secrets.choice(g) for g in grupos]
+    restantes = [secrets.choice(todos) for _ in range(comprimento - len(grupos))]
     lista = obrigatorios + restantes
     secrets.SystemRandom().shuffle(lista)
     return "".join(lista)
@@ -30,15 +34,24 @@ def ler_comprimento():
         except ValueError:
             print("Erro: escreve um número inteiro, por exemplo 16.")
 
+def sim_nao(pergunta):
+    while True:
+        resposta = input(pergunta + " (s/n): ").strip().lower()
+        if resposta in ("s", "n"):
+            return resposta == "s"
+        print("Erro: responde s ou n.")
+
 def main():
     print("Gerador de passwords")
     while True:
         try:
             comprimento = ler_comprimento()
-            print("Password gerada:", gerar_password(comprimento))
+            numeros = sim_nao("Incluir números?")
+            simbolos = sim_nao("Incluir símbolos?")
+            print("Password gerada:", gerar_password(comprimento, numeros, simbolos))
         except ValueError as erro:
             print(f"Erro: {erro}")
-        if input("Gerar outra? (s/n): ").lower() != "s":
+        if not sim_nao("Gerar outra?"):
             print("Até já!")
             break
 
